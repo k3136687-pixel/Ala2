@@ -1,0 +1,168 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = Workspace.CurrentCamera
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Удаляем старое меню
+if PlayerGui:FindFirstChild("HlurzerLite") then
+    PlayerGui.HlurzerLite:Destroy()
+end
+
+-- Создаем интерфейс
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "HlurzerLite"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = PlayerGui
+
+-- Кнопка открытия H
+local OpenBtn = Instance.new("TextButton")
+OpenBtn.Size = UDim2.new(0, 50, 0, 50)
+OpenBtn.Position = UDim2.new(0.05, 0, 0.2, 0)
+OpenBtn.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+OpenBtn.Text = "H"
+OpenBtn.TextColor3 = Color3.fromRGB(0, 230, 255)
+OpenBtn.Font = Enum.Font.GothamBold
+OpenBtn.TextSize = 22
+OpenBtn.Parent = ScreenGui
+Instance.new("UICorner", OpenBtn).CornerRadius = UDim.new(1, 0)
+
+-- Перетаскивание кнопки H
+local dragging, dragStart, startPos
+OpenBtn.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = OpenBtn.Position
+    end
+end)
+OpenBtn.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        OpenBtn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Главное окно
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 340, 0, 260)
+MainFrame.Position = UDim2.new(0.5, -170, 0.5, -130)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+MainFrame.Visible = false
+MainFrame.Parent = ScreenGui
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 8)
+
+OpenBtn.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 35)
+Title.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+Title.Text = "⚡ HLURZER CHEAT v5.2"
+Title.TextColor3 = Color3.fromRGB(0, 230, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 14
+Title.Parent = MainFrame
+Instance.new("UICorner", Title).CornerRadius = UDim.new(0, 8)
+
+local Scroll = Instance.new("ScrollingFrame")
+Scroll.Size = UDim2.new(1, -10, 1, -45)
+Scroll.Position = UDim2.new(0, 5, 0, 40)
+Scroll.BackgroundTransparency = 1
+Scroll.CanvasSize = UDim2.new(0, 0, 0, 400)
+Scroll.Parent = MainFrame
+
+local Layout = Instance.new("UIListLayout", Scroll)
+Layout.Padding = UDim.new(0, 5)
+
+-- Переменные
+local ESP_Enabled = false
+local Aim_Enabled = false
+local Hitbox_Enabled = false
+
+local function CreateToggle(name, callback)
+    local Btn = Instance.new("TextButton")
+    Btn.Size = UDim2.new(1, -10, 0, 35)
+    Btn.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+    Btn.Text = name .. ": ВЫКЛ"
+    Btn.TextColor3 = Color3.fromRGB(200, 200, 200)
+    Btn.Font = Enum.Font.GothamMedium
+    Btn.TextSize = 12
+    Btn.Parent = Scroll
+    Instance.new("UICorner", Btn).CornerRadius = UDim.new(0, 6)
+
+    local state = false
+    Btn.MouseButton1Click:Connect(function()
+        state = not state
+        if state then
+            Btn.Text = name .. ": ВКЛ ⚡"
+            Btn.TextColor3 = Color3.fromRGB(0, 230, 255)
+            Btn.BackgroundColor3 = Color3.fromRGB(40, 50, 70)
+        else
+            Btn.Text = name .. ": ВЫКЛ"
+            Btn.TextColor3 = Color3.fromRGB(200, 200, 200)
+            Btn.BackgroundColor3 = Color3.fromRGB(30, 30, 42)
+        end
+        callback(state)
+    end)
+end
+
+-- Кнопки
+CreateToggle("1. ESP Ролей", function(v) ESP_Enabled = v end)
+CreateToggle("2. Аимбот на Мардера", function(v) Aim_Enabled = v end)
+CreateToggle("3. Большие головы (Hitbox)", function(v) Hitbox_Enabled = v end)
+
+-- Цикл функций
+RunService.RenderStepped:Connect(function()
+    pcall(function()
+        -- ESP
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character then
+                local hl = p.Character:FindFirstChild("HlurzerHighlight")
+                if ESP_Enabled then
+                    if not hl then
+                        hl = Instance.new("Highlight")
+                        hl.Name = "HlurzerHighlight"
+                        hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                        hl.Parent = p.Character
+                    end
+                    local isM = p.Character:FindFirstChild("Knife") or (p.Backpack and p.Backpack:FindFirstChild("Knife"))
+                    if isM then
+                        hl.FillColor = Color3.fromRGB(255, 0, 0)
+                    else
+                        hl.FillColor = Color3.fromRGB(0, 255, 0)
+                    end
+                else
+                    if hl then hl:Destroy() end
+                end
+
+                -- Большие головы
+                if Hitbox_Enabled and p.Character:FindFirstChild("Head") then
+                    p.Character.Head.Size = Vector3.new(5, 5, 5)
+                    p.Character.Head.CanCollide = false
+                end
+            end
+        end
+
+        -- Аимбот
+        if Aim_Enabled then
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= LocalPlayer and p.Character and (p.Character:FindFirstChild("Knife") or (p.Backpack and p.Backpack:FindFirstChild("Knife"))) then
+                    if p.Character:FindFirstChild("Head") then
+                        Camera.CFrame = CFrame.new(Camera.CFrame.Position, p.Character.Head.Position)
+                    end
+                end
+            end
+        end
+    end)
+end)
